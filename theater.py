@@ -69,7 +69,55 @@ def best_spot(chart, size):
 # Run a night of bookings and cancellations.
 # Returns (final_chart, seated, waitlist).
 def run_night(chart, events):
-    return None
+    working_chart = chart.copy()
+    seated = {}
+    waitlist = []
+
+    def update_seats(row_number, left_seat, size, marker):
+        row = working_chart[row_number - 1]
+        start = left_seat - 1
+        working_chart[row_number - 1] = (
+            row[:start] + marker * size + row[start + size:]
+        )
+    
+    def try_seat(name, size):
+        position = best_spot(working_chart, size)
+        if position is None:
+            return False
+        row_number, left_seat = position
+        update_seats(row_number, left_seat, size, "X")
+        seated[name] = (row_number, left_seat, size)
+        return True
+
+    for event in events:
+        if event[0] == "book":
+            _,name, size = event
+            if not try_seat(name, size):
+                waitlist.append((name, size))
+        elif event[0] == "cancel":
+            _, name = event
+            if name in seated:
+                row_number, left_seat, size = seated.pop(name)
+                update_seats(row_number, left_seat, size, "O")
+                still_waiting = []
+                for waiting_name, waiting_size in waitlist:
+                    if not try_seat(waiting_name, waiting_size):
+                        still_waiting.append((waiting_name, waiting_size))
+                waitlist = still_waiting
+            else:
+                waitlist = [
+                    (waiting_name, waiting_size)
+                    for waiting_name, waiting_size in waitlist
+                    if waiting_name != name
+                ]
+    seated_positions = {
+        name: (row_number, left_seat)
+        for name, (row_number, left_seat, size) in seated.items()
+    }
+    waiting_names = [name for name, size in waitlist]
+    return working_chart, seated_positions, waiting_names
+            
+            
 
 
 # -------- Level 5 --------
