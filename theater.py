@@ -39,8 +39,30 @@ def all_spots(chart, size):
 # -------- Level 3 --------
 # The (row, seat) of the leftmost seat of the best spot, or None.
 # The README has the space rule, the distance rule and the tie rules.
+def has_space(row, left_seat, size):
+    left_index = left_seat - 1
+    after_group = left_index + size
+    left_clear = left_index == 0 or row[left_index - 1] == "O"
+    right_clear = after_group == len(row) or row[after_group] == "O"
+    return left_clear and right_clear
+
 def best_spot(chart, size):
-    return None
+    middle_row = (len(chart) + 1) / 2
+    best_position = None
+    best_rank = None
+    for spot in all_spots(chart, size):
+        row_number, left_seat = spot[0]
+        row = chart[row_number - 1]
+        if not has_space(row, left_seat, size):
+            continue
+        middle_seat = (len(row) + 1) / 2
+        group_middle = left_seat + (size - 1) / 2
+        distance = abs(row_number - middle_row) + abs(group_middle - middle_seat)
+        rank = (distance, -row_number, left_seat)
+        if best_rank is None or rank < best_rank:
+            best_rank = rank
+            best_position = (row_number, left_seat)
+    return best_position
 
 
 # -------- Level 4 --------
